@@ -9,6 +9,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from nl_probes.utils.activation_utils import collect_activations_multiple_layers, get_hf_submodule
 
 SPECIAL_TOKEN = " ?"
+# Llama 3 templates print a date: today's, unless one is given. Other templates ignore it.
+CHAT_DATE = "26 Jul 2024"
 
 
 def get_introspection_prefix(layers: list[int], num_positions: int) -> str:
@@ -379,6 +381,8 @@ def create_training_datapoint(
         return_tensors=None,
         padding=False,
         enable_thinking=False,
+        date_string=CHAT_DATE,
+        return_dict=False,
     )
     if not isinstance(input_prompt_ids, list):
         raise TypeError("Expected list of token ids from tokenizer")
@@ -392,11 +396,14 @@ def create_training_datapoint(
         return_tensors=None,
         padding=False,
         enable_thinking=False,
+        date_string=CHAT_DATE,
+        return_dict=False,
     )
     if not isinstance(full_prompt_ids, list):
         raise TypeError("Expected list of token ids from tokenizer")
 
     assistant_start_idx = len(input_prompt_ids)
+    assert full_prompt_ids[:assistant_start_idx] == input_prompt_ids, "The prompt must be a prefix of prompt and answer"
 
     labels = full_prompt_ids.copy()
     for i in range(assistant_start_idx):

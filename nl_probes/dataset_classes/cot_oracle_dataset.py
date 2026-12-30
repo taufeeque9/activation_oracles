@@ -114,6 +114,9 @@ class CotOracleDatasetLoader(ActDatasetLoader):
         rng.shuffle(order)
         cursor = 0
         attempts = 0
+        # Models that expect a start token (Gemma, Llama) get it in front of the context; it is never read.
+        # load_tokenizer sets bos = eos for models without one (Qwen).
+        bos = [tokenizer.bos_token_id] if tokenizer.bos_token_id != tokenizer.eos_token_id else []
         max_attempts = target_n * 10 + 1000
 
         while len(out) < target_n and attempts < max_attempts:
@@ -171,8 +174,8 @@ class CotOracleDatasetLoader(ActDatasetLoader):
                 tokenizer=tokenizer,
                 acts_BD=None,
                 feature_idx=-1,
-                context_input_ids=cot_prefix_ids,
-                context_positions=positions,
+                context_input_ids=bos + cot_prefix_ids,
+                context_positions=[len(bos) + p for p in positions],
                 ds_label=None,
                 meta_info=meta_info,
             )

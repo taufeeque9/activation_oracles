@@ -24,6 +24,7 @@ from nl_probes.utils.common import (
     set_seed,
 )
 from nl_probes.utils.dataset_utils import (
+    CHAT_DATE,
     TrainingDataPoint,
     create_training_datapoint,
 )
@@ -208,7 +209,7 @@ def create_vector_dataset(
         formatted_prompts = []
         for datapoint in batch_datapoints:
             formatted_prompts.append([{"role": "user", "content": datapoint.activation_prompt}])
-        tokenized_prompts = tokenizer.apply_chat_template(formatted_prompts, tokenize=False)
+        tokenized_prompts = tokenizer.apply_chat_template(formatted_prompts, tokenize=False, date_string=CHAT_DATE)
         tokenized_prompts = tokenizer(
             tokenized_prompts,
             return_tensors="pt",

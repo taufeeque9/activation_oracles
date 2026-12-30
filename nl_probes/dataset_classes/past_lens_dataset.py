@@ -5,13 +5,12 @@ import random
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, Generator, Literal
+from typing import TYPE_CHECKING, Any, Generator, Literal
 
 import torch
 from datasets import load_dataset
 from tqdm import tqdm
 from transformers import AutoTokenizer
-from vllm import LLM, SamplingParams
 
 from nl_probes.dataset_classes.act_dataset_manager import (
     ActDatasetLoader,
@@ -20,11 +19,15 @@ from nl_probes.dataset_classes.act_dataset_manager import (
 )
 from nl_probes.utils.common import layer_percent_to_layer, load_tokenizer
 from nl_probes.utils.dataset_utils import (
+    CHAT_DATE,
     SPECIAL_TOKEN,
     TrainingDataPoint,
     find_pattern_in_tokens,
     get_introspection_prefix,
 )
+
+if TYPE_CHECKING:
+    from vllm import LLM, SamplingParams
 
 ENGLISH_ONLY_PRETRAIN_LANGUAGE = "en"
 ENGLISH_ONLY_CHAT_LANGUAGE = "English"
@@ -320,6 +323,7 @@ def render_sample_to_text(
             tokenize=False,
             add_generation_prompt=True,
             enable_thinking=False,
+            date_string=CHAT_DATE,
         ),
         source="chat",
         system_prompt_injected=inject_system_prompt,
@@ -384,6 +388,8 @@ def create_training_datapoint_from_target_token_ids(
         return_tensors=None,
         padding=False,
         enable_thinking=False,
+        date_string=CHAT_DATE,
+        return_dict=False,
     )
     if not isinstance(input_prompt_ids, list):
         raise TypeError("Expected list of token ids from tokenizer")
@@ -418,8 +424,8 @@ def create_training_datapoint_from_target_token_ids(
 
 
 def materialize_future_candidates(
-    llm: LLM,
-    sampling_params: SamplingParams,
+    llm: "LLM",
+    sampling_params: "SamplingParams",
     tokenizer: AutoTokenizer,
     dataset_name: str,
     candidates: list[FutureGenerationCandidate],
@@ -503,8 +509,8 @@ def materialize_future_candidates(
 
 
 def materialize_past_candidates(
-    llm: LLM,
-    sampling_params: SamplingParams,
+    llm: "LLM",
+    sampling_params: "SamplingParams",
     tokenizer: AutoTokenizer,
     dataset_name: str,
     candidates: list[FutureGenerationCandidate],
@@ -628,6 +634,8 @@ def collect_past_lens_on_policy_targets(
     gc.collect()
     torch.cuda.empty_cache()
     if needs_vllm:
+        from vllm import LLM, SamplingParams
+
         llm = LLM(model=dataset_config.model_name, gpu_memory_utilization=0.6)
         sampling_params = SamplingParams(
             temperature=1.0,
