@@ -111,8 +111,9 @@ class ActDatasetLoader:
                 "config": asdict(self.dataset_config),
                 "data": [dp.model_dump() for dp in data],
             },
-            data_path,
+            f"{data_path}.tmp",
         )
+        os.replace(f"{data_path}.tmp", data_path)  # an interrupted save must not look like a finished one
         print(f"Saved {len(data)} {split} datapoints to {data_path}")
 
     def get_dataset_filename(self, split: Literal["train", "test"]) -> str:
