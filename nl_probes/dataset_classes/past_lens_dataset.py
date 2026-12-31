@@ -1,3 +1,4 @@
+import functools
 import gc
 import json
 import os
@@ -646,6 +647,17 @@ def collect_past_lens_on_policy_targets(
         llm = None  # type: ignore[assignment]
         sampling_params = None  # type: ignore[assignment]
 
+    # A corpus is cycled many times: tokenize each text once.
+    @functools.lru_cache(maxsize=100_000)
+    def tokenize(text: str) -> list[int]:
+        return tokenizer(
+            text,
+            return_tensors=None,
+            truncation=True,
+            max_length=custom_dataset_params.max_length,
+            add_special_tokens=False,
+        )["input_ids"]
+
     training_data: list[TrainingDataPoint] = []
     future_candidates: list[FutureGenerationCandidate] = []
     past_candidates: list[FutureGenerationCandidate] = []  # reused dataclass; same fields work
@@ -678,13 +690,7 @@ def collect_past_lens_on_policy_targets(
             if rendered_sample is None:
                 continue
 
-            input_ids = tokenizer(
-                rendered_sample.rendered_input,
-                return_tensors=None,
-                truncation=True,
-                max_length=custom_dataset_params.max_length,
-                add_special_tokens=False,
-            )["input_ids"]
+            input_ids = tokenize(rendered_sample.rendered_input)
             if len(input_ids) == 0:
                 continue
 
